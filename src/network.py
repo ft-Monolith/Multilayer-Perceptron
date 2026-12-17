@@ -3,9 +3,72 @@ network.py : les couches et le réseau.
 Étapes 4 et 6 de la feuille de route (carnet, sections « Le réseau »
 et « Rétropropagation »).
 
-Ce qu'il devra contenir :
-  - une couche dense : ses poids W et son biais b, initialisés avec
-    heUniform, une méthode forward (étape 4) et une méthode backward (étape 6) ;
-  - un réseau construit à partir d'une liste de tailles, par exemple
-    [30, 24, 24, 2], qui enchaîne les couches.
+Contenu :
+  - DenseLayer : une couche dense, avec ses poids W, son biais b et
+    sa méthode forward (étape 4). Le backward viendra à l'étape 6.
+  - Network : un réseau construit à partir d'une liste de tailles,
+    par exemple [30, 24, 24, 2], qui enchaîne les couches.
+
+Formes (n = nombre de patients) :
+  X  : (n, 30)          entrée
+  W  : (entrees, sorties)
+  b  : (1, sorties)
+  Z  : (n, sorties)     Z = X @ W + b
+  A  : (n, sorties)     A = activation(Z)
 """
+
+import numpy as np
+
+from src.functions import sigmoid, relu, softmax
+
+ACTIVATIONS = {
+    "sigmoid": sigmoid,
+    "relu": relu,
+    "softmax": softmax,
+}
+
+
+def he_uniform(nb_entrees, nb_sorties):
+    """Poids de départ tirés au hasard entre -limite et +limite,
+    avec limite = sqrt(6 / nb_entrees)."""
+    limite = np.sqrt(6 / nb_entrees)
+    return np.random.uniform(-limite, limite, (nb_entrees, nb_sorties))
+
+
+class DenseLayer:
+    """Une couche où chaque neurone est relié à toutes les entrées."""
+
+    def __init__(self, nb_entrees, nb_sorties, activation):
+        self.W = he_uniform(nb_entrees, nb_sorties)
+        self.b = np.zeros((1, nb_sorties))
+        self.activation_name = activation
+        self.activation = ACTIVATIONS[activation]
+
+    def forward(self, X):
+        """Fait passer les patients X dans la couche et renvoie A.
+        Garde X, Z et A en mémoire : le backward en aura besoin."""
+        self.X = X
+        self.Z = X @ self.W + self.b
+        self.A = self.activation(self.Z)
+        return self.A
+
+
+class Network:
+    """Un réseau : une liste de couches qu'on traverse dans l'ordre."""
+
+    def __init__(self, tailles, activation_cachee="sigmoid", seed=None):
+        if seed is not None:
+            np.random.seed(seed)
+        self.tailles = tailles
+        self.layers = []
+        for i in range(len(tailles) - 1):
+            derniere = (i == len(tailles) - 2)
+            activation = "softmax" if derniere else activation_cachee
+            self.layers.append(DenseLayer(tailles[i], tailles[i + 1], activation))
+
+    def forward(self, X):
+        """Fait traverser tout le réseau et renvoie P (n, 2)."""
+        A = X
+        for layer in self.layers:
+            A = layer.forward(A)
+        return A
