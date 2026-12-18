@@ -19,7 +19,8 @@ Formes (n = nombre de patients) :
 
 import numpy as np
 
-from src.functions import sigmoid, relu, softmax
+from src.functions import (sigmoid, relu, softmax,
+                           sigmoid_derivative, relu_derivative)
 
 ACTIVATIONS = {
     "sigmoid": sigmoid,
@@ -52,6 +53,25 @@ class DenseLayer:
         self.A = self.activation(self.Z)
         return self.A
 
+    def activation_derivative(self):
+        """La pente de l'activation, pour chaque patient et chaque neurone."""
+        if self.activation_name == "sigmoid":
+            return sigmoid_derivative(self.A)
+        if self.activation_name == "relu":
+            return relu_derivative(self.Z)
+
+    def backward(self, dA):
+        """Reçoit dA, le message d'erreur venu de la couche d'après.
+        Calcule dW et db (de combien corriger W et b),
+        et renvoie le message pour la couche d'avant."""
+        if self.activation_name == "softmax":
+            dZ = dA     # le réseau a déjà donné (P - Y) / n
+        else:
+            dZ = dA * self.activation_derivative()
+        self.dW = self.X.T @ dZ
+        self.db = dZ.sum(axis=0, keepdims=True)
+        return dZ @ self.W.T
+
 
 class Network:
     """Un réseau : une liste de couches qu'on traverse dans l'ordre."""
@@ -72,3 +92,17 @@ class Network:
         for layer in self.layers:
             A = layer.forward(A)
         return A
+
+    def backward(self, Y):
+        """Rétropropagation : à appeler juste après forward.
+        Part de l'erreur en sortie et remonte les couches à l'envers."""
+        P = self.layers[-1].A
+        message = (P - Y) / len(Y)
+        for layer in reversed(self.layers):
+            message = layer.backward(message)
+
+    def update(self, learning_rate):
+        """Descente de gradient : un petit pas contre la pente."""
+        for layer in self.layers:
+            layer.W -= learning_rate * layer.dW
+            layer.b -= learning_rate * layer.db
