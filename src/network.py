@@ -65,12 +65,12 @@ class DenseLayer:
         Calcule dW et db (de combien corriger W et b),
         et renvoie le message pour la couche d'avant."""
         if self.activation_name == "softmax":
-            dZ = dA     # le réseau a déjà donné (P - Y) / n
+            dZ = dA                                 # déjà (P - Y) / n
         else:
-            dZ = dA * self.activation_derivative()
-        self.dW = self.X.T @ dZ
-        self.db = dZ.sum(axis=0, keepdims=True)
-        return dZ @ self.W.T
+            dZ = dA * self.activation_derivative()  # message × pente
+        self.dW = self.X.T @ dZ                     # message × entrée
+        self.db = dZ.sum(axis=0, keepdims=True)     # message × 1
+        return dZ @ self.W.T                        # message × poids
 
 
 class Network:
