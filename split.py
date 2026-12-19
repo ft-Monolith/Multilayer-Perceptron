@@ -29,22 +29,22 @@ random.seed(args.seed)
 
 # Split stratifié : on sépare les M et les B, puis on coupe chaque groupe à 80 %.
 # Ainsi les deux fichiers gardent la même proportion de M que data.csv (~37 %).
-malins = []
-benins = []
+malignant = []
+benign = []
 for line in lines:
-    diagnostic = line.split(",")[1]   # 2e colonne : "M" ou "B"
-    if diagnostic == "M":
-        malins.append(line)
+    diagnosis = line.split(",")[1]   # 2e colonne : "M" ou "B"
+    if diagnosis == "M":
+        malignant.append(line)
     else:
-        benins.append(line)
+        benign.append(line)
 
 train = []
 valid = []
-for groupe in [malins, benins]:
-    random.shuffle(groupe)
-    split_index = int(len(groupe) * 0.8)
-    train += groupe[:split_index]
-    valid += groupe[split_index:]
+for group in [malignant, benign]:
+    random.shuffle(group)
+    split_index = int(len(group) * 0.8)
+    train += group[:split_index]
+    valid += group[split_index:]
 
 # Sinon les fichiers contiendraient tous les M puis tous les B.
 random.shuffle(train)
@@ -57,6 +57,6 @@ with open("data/data_valid.csv", "w") as file:
     file.write("\n".join(valid) + "\n")
 
 print(f"seed: {args.seed}")
-for nom, partie in [("data/data_train.csv", train), ("data/data_valid.csv", valid)]:
-    nb_m = sum(1 for line in partie if line.split(",")[1] == "M")
-    print(f"{nom}: {len(partie)} lines, {nb_m} M ({nb_m / len(partie) * 100:.1f} %)")
+for name, subset in [("data/data_train.csv", train), ("data/data_valid.csv", valid)]:
+    n_malignant = sum(1 for line in subset if line.split(",")[1] == "M")
+    print(f"{name}: {len(subset)} lines, {n_malignant} M ({n_malignant / len(subset) * 100:.1f} %)")

@@ -29,19 +29,19 @@ ACTIVATIONS = {
 }
 
 
-def he_uniform(nb_entrees, nb_sorties):
+def he_uniform(n_inputs, n_outputs):
     """Poids de départ tirés au hasard entre -limite et +limite,
-    avec limite = sqrt(6 / nb_entrees)."""
-    limite = np.sqrt(6 / nb_entrees)
-    return np.random.uniform(-limite, limite, (nb_entrees, nb_sorties))
+    avec limite = sqrt(6 / n_inputs)."""
+    limit = np.sqrt(6 / n_inputs)
+    return np.random.uniform(-limit, limit, (n_inputs, n_outputs))
 
 
 class DenseLayer:
     """Une couche où chaque neurone est relié à toutes les entrées."""
 
-    def __init__(self, nb_entrees, nb_sorties, activation):
-        self.W = he_uniform(nb_entrees, nb_sorties)
-        self.b = np.zeros((1, nb_sorties))
+    def __init__(self, n_inputs, n_outputs, activation):
+        self.W = he_uniform(n_inputs, n_outputs)
+        self.b = np.zeros((1, n_outputs))
         self.activation_name = activation
         self.activation = ACTIVATIONS[activation]
 
@@ -76,15 +76,15 @@ class DenseLayer:
 class Network:
     """Un réseau : une liste de couches qu'on traverse dans l'ordre."""
 
-    def __init__(self, tailles, activation_cachee="sigmoid", seed=None):
+    def __init__(self, sizes, hidden_activation="sigmoid", seed=None):
         if seed is not None:
             np.random.seed(seed)
-        self.tailles = tailles
+        self.sizes = sizes
         self.layers = []
-        for i in range(len(tailles) - 1):
-            derniere = (i == len(tailles) - 2)
-            activation = "softmax" if derniere else activation_cachee
-            self.layers.append(DenseLayer(tailles[i], tailles[i + 1], activation))
+        for i in range(len(sizes) - 1):
+            is_last = (i == len(sizes) - 2)
+            activation = "softmax" if is_last else hidden_activation
+            self.layers.append(DenseLayer(sizes[i], sizes[i + 1], activation))
 
     def forward(self, X):
         """Fait traverser tout le réseau et renvoie P (n, 2)."""

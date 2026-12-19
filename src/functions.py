@@ -78,5 +78,5 @@ def binary_crossentropy(y, p):
 def accuracy(Y, P):
     """Proportion de patients pour qui la classe la plus probable est la bonne."""
     predictions = np.argmax(P, axis=1)   # 0 (B) ou 1 (M) pour chaque patient
-    verite = np.argmax(Y, axis=1)
-    return np.mean(predictions == verite)
+    truth = np.argmax(Y, axis=1)
+    return np.mean(predictions == truth)
